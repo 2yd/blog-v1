@@ -5,13 +5,19 @@ export function useMDXComponents(components) {
       ...components,
       // 自定义标题样式
       h1: ({ children }) => (
-         <h1 className="text-4xl font-bold mb-8 mt-4">{children}</h1>
+         <h1 className="text-4xl font-bold mb-8 mt-4 [&>a]:text-inherit [&>a]:no-underline">
+            {children}
+         </h1>
       ),
       h2: ({ children }) => (
-         <h2 className="text-3xl font-semibold mb-6 mt-8">{children}</h2>
+         <h2 className="text-3xl font-semibold mb-6 mt-8 [&>a]:text-inherit [&>a]:no-underline">
+            {children}
+         </h2>
       ),
       h3: ({ children }) => (
-         <h3 className="text-2xl font-semibold mb-4 mt-6">{children}</h3>
+         <h3 className="text-2xl font-semibold mb-4 mt-6 [&>a]:text-inherit [&>a]:no-underline">
+            {children}
+         </h3>
       ),
       // 自定义段落样式
       p: ({ children }) => (

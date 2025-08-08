@@ -1,0 +1,136 @@
+export const meta = {
+   title: '无数人翻车的闭包',
+   date: '2023-10-27',
+   author: '22Percent',
+   summary: '讲一下闭包导致的各种奇怪输出',
+}
+
+## 1.奇怪的作用域...
+
+先来个开胃小菜
+
+```js
+function foo(arg1 = arg2, arg2) {
+   console.log(arg1, arg2)
+}
+
+foo('param1', 'param2') // param1 param2
+```
+
+arg1 使用 arg2 作为默认值，但是呢...
+
+```js
+function foo(arg1 = arg2, arg2) {
+   console.log(arg1, arg2)
+}
+
+foo(undefined, 'param2') // ReferenceError: Cannot access 'arg2' before initialization
+```
+
+函数的参数也存在 TDZ 的概念。函数的参数从左向右初始化，当传入`undefined`时，触发参数的默认复制，会把 arg2 赋值给 arg1，但此时 arg2 还没有被初始化，即此时 arg2 处于 TDZ，报错。
+
+顺便一提，换成`null`不会报错，因为只有传入`undefined`才会触发默认赋值。
+
+```js
+function foo(arg1 = arg2, arg2) {
+   console.log(arg1, arg2)
+}
+
+foo(undefined, 'param2') // null param2
+```
+
+## 2.执行上下文与调用栈（更加奇怪的函数作用域）
+
+Javascript 存在预编译这个步骤，于是可以出许多奇奇怪怪的面试题。
+
+```js
+function b() {
+   console.log('the')
+}
+
+var b = function () {
+   console.log('what')
+}
+
+b() // what
+
+// 即使换位置输出结果也一样
+
+var b = function () {
+   console.log('what')
+}
+
+function b() {
+   console.log('the')
+}
+
+b() // what
+```
+
+因为经过预编译过后，这段代码在引擎看来是这样的：
+
+```js
+// 1. 函数声明 `function b()` 被完整地提升到最顶部
+function b() {
+   console.log('the')
+}
+
+// 2. 变量声明 `var b` 也被提升。但是因为已经有一个名为 `b` 的函数声明了，
+//    根据规则，函数声明的优先级更高，所以这个 `var b` 的提升实际上被忽略了或不起作用。
+//    此时，变量 `b` 已经指向了那个打印 'the' 的函数。
+
+var b
+
+// ----------------- 编译阶段结束，进入执行阶段 -----------------
+
+// 3. 执行原来 `var b = ...` 的赋值操作
+b = function () {
+   console.log('what')
+}
+
+// 4. 原来的 `function b() {}` 位置的代码在提升后已经不存在了，直接跳过。
+
+// 5. 执行 `b()` 调用
+b()
+```
+
+于是乎，接下来这段代码的输出结果就合情合理了
+
+```js
+b() // the
+
+var b = function () {
+   console.log('what')
+}
+
+function b() {
+   console.log('the')
+}
+
+b() // what
+```
+
+Javascript 是词法作用域而不是动态作用域，比如
+
+```js
+let fn = null
+
+const foo = () => {
+   const a = 2
+   function innerFoo() {
+      console.log(c)
+      console.log(a)
+   }
+   fn = innerFoo
+}
+
+const bar = () => {
+   const c = '20'
+   fn()
+}
+
+foo()
+bar() // ReferenceError: c is not defined
+```
+
+因为 innerFoo 的作用域在定义时已经确定，即 foo 内的变量和全局变量，在这两个作用域内都没有定义 c 变量，因此报错。

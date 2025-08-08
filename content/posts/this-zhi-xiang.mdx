@@ -1,0 +1,64 @@
+export const meta = {
+   title: 'this指向',
+   date: '2024-10-27',
+   author: '22Percent',
+   summary: '主要分辨一下this指向',
+}
+
+全局环境调用，严格模式 undefined，否则指向[globalThis](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/globalThis)
+
+```js
+function foo() {
+   console.log(this) // globalThis(window)
+}
+
+function bar() {
+   'use strict'
+   console.log(this) // undefined
+}
+```
+
+对象调用，谁调用指向谁。赋值给其他变量再被调用，直接想象成把函数定义 copy 一份
+
+```js
+const foo = {
+   bar: 'buz',
+   fn: function () {
+      return this
+   },
+}
+
+console.log(foo.fn() == foo) // true
+
+const o1 = {
+   name: 'o1',
+   fn: function () {
+      console.log(this.name)
+   },
+}
+
+const o2 = {
+   name: 'o2',
+   fn: o1.fn /* 相当于把
+      fn: function () {
+      console.log(this.name)
+   } 复制到了这里 */,
+}
+
+o2.fn() // o2
+
+const foo = {
+   bar: 20,
+   fn: function () {
+      console.log(this)
+      console.log(this.bar)
+   },
+}
+
+const f1 = foo.fn
+
+var bar = 99
+
+foo.fn() // { bar: 21, fn: [Function: fn] } 21
+f1() // globalThis 99
+```
